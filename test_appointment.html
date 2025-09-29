@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Appointment Booking</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Appointment Booking Integration</h1>
+    <p>This form tests the integration between the frontend and Django backend.</p>
+    
+    <form id="appointmentForm">
+        <div class="form-group">
+            <label for="patient_name">Patient Name *</label>
+            <input type="text" id="patient_name" name="patient_name" value="John Doe" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="patient_email">Email *</label>
+            <input type="email" id="patient_email" name="patient_email" value="john.doe@example.com" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="patient_phone">Phone *</label>
+            <input type="tel" id="patient_phone" name="patient_phone" value="123-456-7890" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="patient_address">Address *</label>
+            <textarea id="patient_address" name="patient_address" rows="3" required>123 Main St, City, State 12345</textarea>
+        </div>
+        
+        <div class="form-group">
+            <label for="department">Department *</label>
+            <select id="department" name="department" required>
+                <option value="Cardiology">Cardiology</option>
+                <option value="Dermatology">Dermatology</option>
+                <option value="Neurology">Neurology</option>
+                <option value="General Medicine">General Medicine</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="preferred_doctor">Preferred Doctor</label>
+            <input type="text" id="preferred_doctor" name="preferred_doctor" value="Dr. Smith">
+        </div>
+        
+        <div class="form-group">
+            <label for="preferred_date">Preferred Date *</label>
+            <input type="date" id="preferred_date" name="preferred_date" value="2024-01-20" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="preferred_time">Preferred Time *</label>
+            <select id="preferred_time" name="preferred_time" required>
+                <option value="09:00 AM">09:00 AM</option>
+                <option value="10:00 AM" selected>10:00 AM</option>
+                <option value="11:00 AM">11:00 AM</option>
+                <option value="02:00 PM">02:00 PM</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="symptoms">Symptoms *</label>
+            <textarea id="symptoms" name="symptoms" rows="4" required>Chest pain and shortness of breath</textarea>
+        </div>
+        
+        <div class="form-group">
+            <label for="emergency_contact">Emergency Contact</label>
+            <input type="tel" id="emergency_contact" name="emergency_contact" value="987-654-3210">
+        </div>
+        
+        <button type="submit">Book Appointment</button>
+    </form>
+    
+    <div id="result" class="result" style="display: none;"></div>
+    
+    <script>
+        document.getElementById('appointmentForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const appointmentData = {
+                patient_name: formData.get('patient_name'),
+                patient_email: formData.get('patient_email'),
+                patient_phone: formData.get('patient_phone'),
+                patient_address: formData.get('patient_address'),
+                department: formData.get('department'),
+                preferred_doctor: formData.get('preferred_doctor'),
+                preferred_date: formData.get('preferred_date'),
+                preferred_time: formData.get('preferred_time'),
+                symptoms: formData.get('symptoms'),
+                emergency_contact: formData.get('emergency_contact'),
+                status: 'pending'
+            };
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = 'Sending appointment data...';
+            
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/appointments/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(appointmentData)
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <h3>✅ Appointment Booked Successfully!</h3>
+                        <p><strong>Appointment ID:</strong> ${result.id}</p>
+                        <p><strong>Patient:</strong> ${result.patient_name}</p>
+                        <p><strong>Department:</strong> ${result.department}</p>
+                        <p><strong>Date:</strong> ${result.preferred_date} at ${result.preferred_time}</p>
+                        <p><strong>Status:</strong> ${result.status}</p>
+                        <p><em>This appointment will now appear in the admin dashboard!</em></p>
+                    `;
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <h3>❌ Error Booking Appointment</h3>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p><em>Make sure the Django server is running on http://127.0.0.1:8000/</em></p>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
+
